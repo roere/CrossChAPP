@@ -321,7 +321,7 @@ final class AutomationRepository
     {
         $statement = $this->database->prepare(<<<'SQL'
             SELECT COUNT(*) FROM organizations
-            WHERE detail_status = 'loaded'
+            WHERE active = 1 AND detail_status = 'loaded'
               AND details_loaded_at IS NOT NULL
               AND details_loaded_at < :cutoff
             SQL);
@@ -331,7 +331,7 @@ final class AutomationRepository
 
     private function loadedCount(): int
     {
-        return (int) $this->database->query("SELECT COUNT(*) FROM organizations WHERE detail_status = 'loaded'")->fetchColumn();
+        return (int) $this->database->query("SELECT COUNT(*) FROM organizations WHERE active = 1 AND detail_status = 'loaded'")->fetchColumn();
     }
 
     /** @return array{neverLoaded:int,errors:int,staleLoaded:int,total:int,chapter:int,coreGroup:int,plannedGroup:int} */
@@ -345,7 +345,7 @@ final class AutomationRepository
               SUM(CASE WHEN org_type = 'CHAPTER' AND (detail_status IN ('not_loaded','error') OR details_loaded_at IS NULL OR (detail_status = 'loaded' AND details_loaded_at < :cutoff2)) THEN 1 ELSE 0 END) AS chapter_due,
               SUM(CASE WHEN org_type = 'CORE_GROUP' AND (detail_status IN ('not_loaded','error') OR details_loaded_at IS NULL OR (detail_status = 'loaded' AND details_loaded_at < :cutoff3)) THEN 1 ELSE 0 END) AS core_due,
               SUM(CASE WHEN org_type = 'PLANNED_GROUP' AND (detail_status IN ('not_loaded','error') OR details_loaded_at IS NULL OR (detail_status = 'loaded' AND details_loaded_at < :cutoff4)) THEN 1 ELSE 0 END) AS planned_due
-            FROM organizations
+            FROM organizations WHERE active = 1
             SQL);
         $cutoff=DatabaseDialect::ageCutoff($days);$statement->execute([':cutoff1'=>$cutoff,':cutoff2'=>$cutoff,':cutoff3'=>$cutoff,':cutoff4'=>$cutoff]);
         $row = $statement->fetch();

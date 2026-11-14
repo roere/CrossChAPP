@@ -94,6 +94,7 @@ final class Database
                 updated_at TEXT NOT NULL
             )
             SQL);
+        $this->addTableColumnIfMissing('organizations', 'active', 'INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0,1))');
         $this->addColumnIfMissing('status', 'TEXT');
         $this->addTableColumnIfMissing('organizations', 'short_link_slug', 'TEXT');
         $this->connection->exec('CREATE UNIQUE INDEX IF NOT EXISTS uq_organizations_short_link_slug ON organizations(short_link_slug)');

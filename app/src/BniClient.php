@@ -53,14 +53,15 @@ final class BniClient
         $payload = $this->getJson(self::MAP_ENDPOINT . '?' . $query, 'map', $beforeRequest,$triggerType);
         $organizations = $payload['orgMaps'] ?? null;
 
-        if (!is_array($organizations)) {
+        if (!is_array($organizations) || !array_is_list($organizations) || $organizations === []) {
             throw new RuntimeException('Die BNI-Kartenantwort enthält keine Organisationsliste.');
         }
 
         $result = [];
         foreach ($organizations as $organization) {
-            if (!is_array($organization)) {
-                continue;
+            $id = is_array($organization) ? filter_var($organization['orgId'] ?? null, FILTER_VALIDATE_INT) : false;
+            if ($id === false || $id < 1) {
+                throw new RuntimeException('Die BNI-Kartenantwort enthält eine ungültige Organisation.');
             }
 
             $coordinates = explode(',', (string) ($organization['coordinates'] ?? ''), 2);

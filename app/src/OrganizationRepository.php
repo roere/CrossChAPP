@@ -12,13 +12,26 @@ final class OrganizationRepository
     }
 
     /** @param list<array<string, mixed>> $organizations */
-    public function upsertMapOrganizations(array $organizations): void
+    public function upsertMapOrganizations(array $organizations, bool $reconcile = false): void
     {
+        if ($reconcile) {
+            if ($organizations === [] || !array_is_list($organizations)) {
+                throw new RuntimeException('Die BNI-Grunddatenliste ist leer oder ungültig.');
+            }
+            $seen = [];
+            foreach ($organizations as $organization) {
+                $id = is_array($organization) ? filter_var($organization['orgId'] ?? null, FILTER_VALIDATE_INT) : false;
+                if ($id === false || $id < 1 || isset($seen[$id])) {
+                    throw new RuntimeException('Die BNI-Grunddatenliste enthält ungültige oder doppelte Organisations-IDs.');
+                }
+                $seen[$id] = true;
+            }
+        }
         $now = self::now();
         $upsert = DatabaseDialect::isMysql($this->database) ? <<<'SQL'
             INSERT INTO organizations (org_id,cms_security_hash,country_code,org_type,longitude,latitude,chapter_name,detail_status,map_loaded_at,created_at,updated_at)
             VALUES (:org_id,:cms_security_hash,:country_code,:org_type,:longitude,:latitude,:chapter_name,'not_loaded',:map_loaded_at,:created_at,:updated_at)
-            ON DUPLICATE KEY UPDATE cms_security_hash=VALUES(cms_security_hash),country_code=VALUES(country_code),org_type=VALUES(org_type),longitude=VALUES(longitude),latitude=VALUES(latitude),chapter_name=COALESCE(VALUES(chapter_name),chapter_name),map_loaded_at=VALUES(map_loaded_at),updated_at=VALUES(updated_at)
+            ON DUPLICATE KEY UPDATE active=1,cms_security_hash=VALUES(cms_security_hash),country_code=VALUES(country_code),org_type=VALUES(org_type),longitude=VALUES(longitude),latitude=VALUES(latitude),chapter_name=COALESCE(VALUES(chapter_name),chapter_name),map_loaded_at=VALUES(map_loaded_at),updated_at=VALUES(updated_at)
             SQL : <<<'SQL'
             INSERT INTO organizations (
                 org_id, cms_security_hash, country_code, org_type, longitude, latitude, chapter_name,
@@ -28,6 +41,7 @@ final class OrganizationRepository
                 'not_loaded', :map_loaded_at, :created_at, :updated_at
             )
             ON CONFLICT(org_id) DO UPDATE SET
+                active = 1,
                 cms_security_hash = excluded.cms_security_hash,
                 country_code = excluded.country_code,
                 org_type = excluded.org_type,
@@ -41,6 +55,9 @@ final class OrganizationRepository
 
         $this->database->beginTransaction();
         try {
+            if ($reconcile) {
+                $this->database->exec('UPDATE organizations SET active = 0');
+            }
             foreach ($organizations as $organization) {
                 if (!isset($organization['orgId'])) {
                     continue;
@@ -76,7 +93,7 @@ final class OrganizationRepository
     /** @return list<array<string, mixed>> */
     public function representationOrganizations(): array
     {
-        $statement = $this->database->prepare('SELECT * FROM organizations WHERE org_type = :org_type ORDER BY org_id');
+        $statement = $this->database->prepare('SELECT * FROM organizations WHERE active = 1 AND org_type = :org_type ORDER BY org_id');
         $statement->execute([':org_type' => 'CHAPTER']);
         return array_map(static fn (array $organization): array => [
             'orgId' => $organization['orgId'],
@@ -126,7 +143,7 @@ final class OrganizationRepository
         $organizationFilter=$organizationId===null?'':' AND org_id = :organization_id';
         $statement = $this->database->prepare(<<<SQL
             SELECT * FROM organizations
-            WHERE detail_status = :detail_status
+            WHERE active = 1 AND detail_status = :detail_status
               AND chapter_name IS NOT NULL
               AND latitude IS NOT NULL
               AND longitude IS NOT NULL
@@ -150,7 +167,7 @@ final class OrganizationRepository
     {
         $statement = $this->database->prepare(<<<'SQL'
             SELECT COUNT(*) FROM organizations
-            WHERE detail_status = :detail_status
+            WHERE active = 1 AND detail_status = :detail_status
               AND chapter_name IS NOT NULL
               AND latitude IS NOT NULL
               AND longitude IS NOT NULL
@@ -172,7 +189,7 @@ final class OrganizationRepository
                    SUM(CASE WHEN detail_status != :missing_loaded_status THEN 1 ELSE 0 END) AS missing,
                    SUM(CASE WHEN detail_status = :error_status THEN 1 ELSE 0 END) AS error
             FROM organizations
-            WHERE org_type = :org_type
+            WHERE active = 1 AND org_type = :org_type
             SQL);
         $statement->execute([
             ':loaded_status' => 'loaded',
@@ -200,7 +217,7 @@ final class OrganizationRepository
         $statement = $this->database->prepare(<<<'SQL'
             SELECT org_id
             FROM organizations
-            WHERE org_type = :org_type
+            WHERE active = 1 AND org_type = :org_type
               AND detail_status != :loaded_status
               AND cms_security_hash IS NOT NULL
               AND cms_security_hash != ''
@@ -226,7 +243,7 @@ final class OrganizationRepository
         }
         $statement = $this->database->prepare(<<<'SQL'
             SELECT * FROM organizations
-            WHERE cms_security_hash IS NOT NULL AND cms_security_hash != ''
+            WHERE active = 1 AND cms_security_hash IS NOT NULL AND cms_security_hash != ''
               AND (
                   detail_status IN ('not_loaded', 'error')
                   OR details_loaded_at IS NULL
@@ -253,7 +270,7 @@ final class OrganizationRepository
         if ($days < 1 || $days > 365) return false;
         $statement = $this->database->prepare(<<<'SQL'
             SELECT COUNT(*) FROM organizations
-            WHERE org_id = :org_id
+            WHERE active = 1 AND org_id = :org_id
               AND (
                   detail_status IN ('not_loaded', 'error')
                   OR details_loaded_at IS NULL
@@ -271,7 +288,7 @@ final class OrganizationRepository
         }
         $statement = $this->database->prepare(<<<'SQL'
             SELECT COUNT(*) FROM organizations
-            WHERE org_id = :org_id
+            WHERE active = 1 AND org_id = :org_id
               AND detail_status = 'loaded'
               AND details_loaded_at IS NOT NULL
               AND details_loaded_at < :cutoff
@@ -304,7 +321,7 @@ final class OrganizationRepository
     public function findByShortLinkSlug(string $slug): ?array
     {
         if(preg_match('/^[a-z0-9_]+$/',$slug)!==1)return null;
-        $statement=$this->database->prepare("SELECT * FROM organizations WHERE short_link_slug=:slug AND org_type='CHAPTER'");
+        $statement=$this->database->prepare("SELECT * FROM organizations WHERE active=1 AND short_link_slug=:slug AND org_type='CHAPTER'");
         $statement->execute([':slug'=>$slug]);$row=$statement->fetch();return is_array($row)?$this->toApi($row):null;
     }
 
@@ -408,6 +425,7 @@ final class OrganizationRepository
             'meetingTime' => $row['meeting_time'],
             'meetingType' => $row['meeting_type'],
             'meetingDuration' => $row['meeting_duration'] !== null ? (int) $row['meeting_duration'] : null,
+            'active' => (bool) $row['active'],
             'memberCount' => $row['member_count'] !== null ? (int) $row['member_count'] : null,
             'chapterUrl' => $row['chapter_url'],
             'visitorRegistrationUrl' => $row['visitor_registration_url'],

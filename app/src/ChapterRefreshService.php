@@ -36,6 +36,9 @@ final class ChapterRefreshService
         if ($organization === null) {
             return ['orgId' => $orgId, 'status' => 'skipped', 'reason' => 'not_found'];
         }
+        if (!$organization['active']) {
+            return ['orgId' => $orgId, 'status' => 'skipped', 'reason' => 'inactive'];
+        }
         if (!is_string($organization['cmsSecurityHash'] ?? null) || trim($organization['cmsSecurityHash']) === '') {
             return ['orgId' => $orgId, 'status' => 'skipped', 'reason' => 'missing_hash'];
         }

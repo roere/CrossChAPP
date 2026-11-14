@@ -358,3 +358,17 @@ MariaDB und prüft Browseraktionen, Rechte, CSRF und Monitoring. Im Testmodus un
 bei `CROSSCHAPP_DISABLE_EXTERNAL_HTTP=1` ist der echte Push-Transport unabhängig
 von VAPID-Konfiguration vollständig gesperrt. Die isolierte Compose-Testumgebung
 verwendet ausschließlich synthetische, nicht funktionsfähige VAPID-Platzhalter.
+
+### Verschwundene Organisationen im Grunddatenabgleich
+
+Ein erfolgreicher vollständiger Grunddatenimport setzt nicht mehr gelieferte Organisationen
+auf `active = 0`. Datensätze, Chapterdetails, Kurzlinks und bestehende Verknüpfungen bleiben
+erhalten. Suche, Chapterauswahl und Detailaktualisierung berücksichtigen nur aktive
+Organisationen. Wieder gelieferte Organisationen werden reaktiviert. Leere Listen,
+ungültige IDs oder doppelte IDs brechen den Abgleich ab; Speicherung und Aktivstatuswechsel
+laufen in einer gemeinsamen Transaktion. Ein formal gültiger, aber unvollständiger
+BNI-Datenbestand kann trotzdem zu vorübergehender Deaktivierung führen.
+
+Die Schemaerweiterung (MariaDB-Version 14, SQLite additiv) belässt vorhandene Datensätze
+zunächst aktiv. Erst der nächste erfolgreiche Grunddatenimport gleicht den Bestand ab.
+Lokaler Regressionstest: `php tests/map-reconciliation.php`.

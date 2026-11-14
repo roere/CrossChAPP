@@ -24,7 +24,7 @@ final class MapRefreshService
         $logId = $this->automation->startMapLog($trigger);
         try {
             $organizations = $this->client->getMapOrganizations(null,$trigger);
-            $this->organizations->upsertMapOrganizations($organizations);
+            $this->organizations->upsertMapOrganizations($organizations, true);
             $this->automation->markMapRefreshSuccess(); $this->automation->finishMapLog($logId, 'success', 200);
             return ['status' => 'success', 'count' => count($organizations)];
         } catch (HttpException $exception) {
