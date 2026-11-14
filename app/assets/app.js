@@ -33,7 +33,7 @@
         form: document.querySelector('#source-form'), url: document.querySelector('#source-url'), read: document.querySelector('#read-button'),
         message: document.querySelector('#message'), results: document.querySelector('#results'), stats: document.querySelector('#stats'),
         localMessage: document.querySelector('#local-message'), emptyDatabase: document.querySelector('#empty-database'),
-        country: document.querySelector('#country-filter'), type: document.querySelector('#type-filter'), detail: document.querySelector('#detail-filter'), text: document.querySelector('#text-filter'),
+        showInactive: document.querySelector('#show-inactive'), country: document.querySelector('#country-filter'), type: document.querySelector('#type-filter'), detail: document.querySelector('#detail-filter'), text: document.querySelector('#text-filter'),
         list: document.querySelector('#organization-list'), visibleCount: document.querySelector('#visible-count'),
         selectVisible: document.querySelector('#select-visible'), clearSelection: document.querySelector('#clear-selection'),
         loadDetails: document.querySelector('#load-details'), reloadDetails: document.querySelector('#reload-details'), selectionCount: document.querySelector('#selection-count'), progress: document.querySelector('#progress'),
@@ -83,7 +83,7 @@
         if(chapterData&&elements.automationPanel)chapterData.after(elements.automationPanel);
         representationSortState.key='date';representationSortState.direction='descending';document.querySelector('#representation-history-table th[data-sort-key="date"]')?.setAttribute('aria-sort','descending');document.querySelector('#representation-history-table th[data-sort-key="date"] .sort-indicator').textContent='▼';elements.representationPanel.addEventListener('toggle',()=>{if(elements.representationPanel.open&&!elements.representationPanel.dataset.loaded)loadRepresentationHistory();});
         elements.form.addEventListener('submit', loadMap);
-        [elements.country, elements.type, elements.detail, elements.text].forEach(element => element.addEventListener('input', render));
+        [elements.country, elements.type, elements.detail, elements.text, elements.showInactive].forEach(element => element.addEventListener('input', render));
         elements.selectVisible.addEventListener('click', () => { visibleOrganizations().forEach(item => state.selected.add(item.orgId)); render(); });
         elements.clearSelection.addEventListener('click', () => { state.selected.clear(); render(); });
         elements.loadDetails.addEventListener('click', loadSelectedDetails);elements.list.addEventListener('change', handleSelection);elements.list.addEventListener('click', handleToggle);elements.batchSizeOptions.addEventListener('click', selectBatchSize);elements.startBatch.addEventListener('click', startDetailBatch);
@@ -439,7 +439,8 @@
         const query = elements.text.value.trim().toLocaleLowerCase('de');
         const filtered = state.organizations.filter(item => {
             const name = state.details.get(item.orgId)?.chapterName || '';
-            return (!elements.country.value || item.countryCode === elements.country.value)
+            return (elements.showInactive.checked || item.active !== false && item.active !== 0)
+                && (!elements.country.value || item.countryCode === elements.country.value)
                 && (!elements.type.value || item.orgType === elements.type.value)
                 && (!elements.detail.value || (state.statuses.get(item.orgId) || 'not_loaded') === elements.detail.value)
                 && (!query || String(item.orgId).includes(query) || name.toLocaleLowerCase('de').includes(query));

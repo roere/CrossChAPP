@@ -724,3 +724,7 @@ button.danger:hover { border-color: #8f101d; background: #8f101d; }
 #server-load-panel .stat-value { overflow-wrap: anywhere; }
 #server-load-panel .section-heading { flex-wrap: wrap; }
 #server-load-panel .section-heading > div { min-width: 0; flex: 1 1 280px; }
+
+.chapter-list-options { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: .5rem 1rem; }
+.chapter-list-options .reload-option { margin-top: 0; }
+.chapter-list-options .visible-count { margin-bottom: 0; }

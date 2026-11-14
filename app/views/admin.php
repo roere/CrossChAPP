@@ -133,7 +133,10 @@ require_once __DIR__ . '/../src/BniRequestPolicy.php';
         <section id="chapter-list" class="table-panel" aria-labelledby="chapter-list-heading">
             <div class="list-heading">
                 <div><p class="section-kicker">Ergebnisse</p><h2 id="chapter-list-heading">Chapterliste</h2></div>
-                <p id="visible-count" class="visible-count"></p>
+                <div class="chapter-list-options">
+                    <label class="reload-option"><input id="show-inactive" type="checkbox" autocomplete="off"> inaktive anzeigen</label>
+                    <p id="visible-count" class="visible-count"></p>
+                </div>
             </div>
             <div class="table-scroll">
                 <table id="admin-organization-table">
