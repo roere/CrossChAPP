@@ -1,0 +1,14 @@
+.maintenance-content { display: grid; flex: 1; place-items: center; padding-block: clamp(2rem, 8vh, 6rem); }
+.maintenance-card { width: min(100%, 760px); padding: clamp(1.5rem, 5vw, 3.5rem); border-top: 5px solid var(--bni-red); text-align: center; }
+.maintenance-card .section-kicker { color: var(--bni-red); line-height: 1.5; }
+.maintenance-card h1 { margin: .8rem 0 1rem; color: var(--anthracite); font-size: clamp(1.7rem, 4vw, 2.7rem); line-height: 1.15; letter-spacing: -.035em; overflow-wrap: anywhere; }
+.maintenance-card .maintenance-message { max-width: 520px; margin: 0 auto 1.8rem; color: var(--muted); font-size: 1.05rem; line-height: 1.65; }
+.maintenance-symbol { display: grid; width: 76px; height: 76px; margin: 0 auto 1.4rem; place-items: center; color: var(--bni-red); background: #fff1f2; border-radius: 50%; }
+.maintenance-symbol svg { width: 48px; height: 48px; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.maintenance-page .button-link:focus-visible, .maintenance-page .wordmark:focus-visible { outline: 3px solid var(--anthracite); outline-offset: 4px; }
+@media (max-width: 480px) {
+    .maintenance-page .shell { width: calc(100% - 2rem); }
+    .maintenance-page .header-inner { padding-left: .5rem; }
+    .maintenance-page .wordmark::before { left: -.6rem; }
+    .maintenance-card .section-kicker { letter-spacing: .1em; }
+}

@@ -1,4 +1,5 @@
 # Sichere lokale PHP-Tests. Fixtures und Live-BNI-Tests stehen bewusst nicht hier.
+database-maintenance.php
 account-auth.php
 legal-settings.php
 text-template-editor.php

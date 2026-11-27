@@ -5,6 +5,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/MysqlSchema.php';
 require_once __DIR__ . '/PushSchema.php';
 require_once __DIR__ . '/ChapterShortLink.php';
+require_once __DIR__ . '/DatabaseMaintenance.php';
 
 final class Database
 {
@@ -16,16 +17,7 @@ final class Database
     {
         $driver = $path !== null ? 'sqlite' : strtolower(trim((string) (getenv('CROSSCHAPP_DB_DRIVER') ?: 'mysql')));
         if ($driver === 'mysql') {
-            $host = trim((string) (getenv('CROSSCHAPP_DB_HOST') ?: 'db'));
-            $port = (int) (getenv('CROSSCHAPP_DB_PORT') ?: 3306);
-            $name = trim((string) (getenv('CROSSCHAPP_DB_NAME') ?: 'crosschapp'));
-            $user = trim((string) (getenv('CROSSCHAPP_DB_USER') ?: 'crosschapp'));
-            $password = (string) (getenv('CROSSCHAPP_DB_PASSWORD') ?: '');
-            $this->connection = new PDO("mysql:host={$host};port={$port};dbname={$name};charset=utf8mb4", $user, $password, [
-                PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-                PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-                PDO::ATTR_EMULATE_PREPARES => false,
-            ]);
+            $this->connection = self::mysqlConnection();
             MysqlSchema::migrate($this->connection);
             return;
         }
@@ -40,11 +32,11 @@ final class Database
             throw new RuntimeException('Das SQLite-Datenverzeichnis konnte nicht erstellt werden.');
         }
 
-        $this->connection = new PDO('sqlite:' . $path, null, null, [
-            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-            PDO::ATTR_EMULATE_PREPARES => false,
-        ]);
+        try {
+            $this->connection = new PDO('sqlite:' . $path, null, null, self::connectionOptions());
+        } catch (PDOException $exception) {
+            DatabaseMaintenance::handle($exception, 'sqlite');
+        }
         $this->connection->exec('PRAGMA foreign_keys = ON');
         $this->connection->exec('PRAGMA busy_timeout = 5000');
         $this->connection->exec('PRAGMA journal_mode = WAL');
@@ -54,6 +46,56 @@ final class Database
     public function connection(): PDO
     {
         return $this->connection;
+    }
+
+    /** A health probe must not create files, run migrations or seed application data. */
+    public static function probeAvailability(): void
+    {
+        $driver = strtolower(trim((string) (getenv('CROSSCHAPP_DB_DRIVER') ?: 'mysql')));
+        if ($driver === 'mysql') {
+            $connection = self::mysqlConnection();
+        } elseif ($driver === 'sqlite') {
+            $path = trim((string) (getenv('CROSSCHAPP_DB_PATH') ?: self::DEFAULT_PATH));
+            if ($path === ':memory:') throw new LogicException('An in-memory database cannot be checked by a separate connection.');
+            // SQLite's open flag prevents a health check from creating a missing database.
+            try {
+                $options = self::connectionOptions();
+                $options[PDO::SQLITE_ATTR_OPEN_FLAGS] = PDO::SQLITE_OPEN_READONLY;
+                $connection = new PDO('sqlite:' . $path, null, null, $options);
+            } catch (PDOException $exception) {
+                DatabaseMaintenance::handle($exception, 'sqlite');
+            }
+        } else {
+            throw new InvalidArgumentException('Unbekannter Datenbanktreiber.');
+        }
+        try {
+            $connection->query('SELECT 1')->fetchColumn();
+        } catch (PDOException $exception) {
+            DatabaseMaintenance::handle($exception, $driver);
+        }
+    }
+
+    private static function mysqlConnection(): PDO
+    {
+        $host = trim((string) (getenv('CROSSCHAPP_DB_HOST') ?: 'db'));
+        $port = (int) (getenv('CROSSCHAPP_DB_PORT') ?: 3306);
+        $name = trim((string) (getenv('CROSSCHAPP_DB_NAME') ?: 'crosschapp'));
+        $user = trim((string) (getenv('CROSSCHAPP_DB_USER') ?: 'crosschapp'));
+        $password = (string) (getenv('CROSSCHAPP_DB_PASSWORD') ?: '');
+        try {
+            return new PDO("mysql:host={$host};port={$port};dbname={$name};charset=utf8mb4", $user, $password, self::connectionOptions() + [PDO::ATTR_TIMEOUT => 2]);
+        } catch (PDOException $exception) {
+            DatabaseMaintenance::handle($exception, 'mysql');
+        }
+    }
+
+    private static function connectionOptions(): array
+    {
+        return [
+            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+            PDO::ATTR_EMULATE_PREPARES => false,
+        ];
     }
 
     private function createSchema(): void
