@@ -256,6 +256,8 @@ Sie startet einen eigenen Test-Webcontainer auf Port `18082`, erzeugt pro Lauf e
 
 `check-all.sh` umfasst PHP-Syntax, die manifestierten Account-, Vertretungs-, Automatisierungs- und Suchtests, Datenbank-Invarianten, einen Chromium-Smoke-Test, Privacy-/Mail-/Network-Guards und `git diff --check`.
 
+Ein zusätzlicher Image-Test baut mit absichtlich restriktiven Quelldateirechten (wie bei `umask 077`) und prüft ohne Netzwerkzugang oder Anwendungsdatenbank, dass Apache den Health-Endpunkt und CSS aus dem Image ausliefern kann.
+
 Das isolierte Testnetz verwendet `10.234.33.0/28`, damit die Suite auch bei ausgeschöpften automatischen Docker-Adressbereichen starten kann. Bei einer Überschneidung mit einem vorhandenen Docker-, LAN- oder VPN-Netz lässt sich ein anderes freies Subnetz übergeben:
 
 ```bash

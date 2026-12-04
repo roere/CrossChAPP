@@ -16,6 +16,8 @@ COPY app/ /var/www/html/
 COPY docker/entrypoint.sh /usr/local/bin/bni-dach-entrypoint
 COPY docker/worker-entrypoint.sh /usr/local/bin/crosschapp-worker-entrypoint
 COPY docker/apache-crosschapp.conf /etc/apache2/conf-available/crosschapp.conf
-RUN a2enconf crosschapp
+# Git checkouts may use umask 077; Apache must still be able to read the image's code.
+RUN chmod -R u=rwX,go=rX /var/www/html \
+    && a2enconf crosschapp
 
 EXPOSE 80
