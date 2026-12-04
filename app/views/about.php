@@ -1,7 +1,13 @@
 <main class="shell content no-hero-content guide-page">
     <header class="guide-intro">
-        <h1 class="page-intro-title">Was ist CrossChAPP?</h1>
-        <p>CrossChAPP verbindet BNI-Mitglieder chapterübergreifend. Finde passende Chaptertreffen, biete Vertretungen an oder finde eine Vertretung für dein eigenes Chapter.</p>
+        <div class="guide-intro-copy">
+            <h1 class="page-intro-title">Was ist CrossChAPP?</h1>
+            <p>CrossChAPP verbindet BNI-Mitglieder chapterübergreifend. Finde passende Chaptertreffen, biete Vertretungen an oder finde eine Vertretung für dein eigenes Chapter.</p>
+        </div>
+        <video class="guide-intro-video" controls playsinline preload="metadata" width="1920" height="1080" aria-label="CrossChAPP-Erklärvideo">
+            <source src="https://widemus.de/download/web-videos/a3a2bad5-30ac-4514-b476-dc2250fd6a1a-1080.mp4" type="video/mp4">
+            Dein Browser unterstützt die Videowiedergabe nicht. <a href="https://widemus.de/w/mcYqQD4vAauLmXKvjVUWey">Video auf Widemus ansehen</a>.
+        </video>
         <p class="section-kicker">So funktioniert CrossChAPP:</p>
     </header>
 

@@ -45,4 +45,7 @@ services:
         condition: service_healthy
 
 networks:
-  check-internal: {}
+  check-internal:
+    ipam:
+      config:
+        - subnet: ${CROSSCHAPP_TEST_SUBNET:-10.234.33.0/28}

@@ -256,6 +256,12 @@ Sie startet einen eigenen Test-Webcontainer auf Port `18082`, erzeugt pro Lauf e
 
 `check-all.sh` umfasst PHP-Syntax, die manifestierten Account-, Vertretungs-, Automatisierungs- und Suchtests, Datenbank-Invarianten, einen Chromium-Smoke-Test, Privacy-/Mail-/Network-Guards und `git diff --check`.
 
+Das isolierte Testnetz verwendet `10.234.33.0/28`, damit die Suite auch bei ausgeschöpften automatischen Docker-Adressbereichen starten kann. Bei einer Überschneidung mit einem vorhandenen Docker-, LAN- oder VPN-Netz lässt sich ein anderes freies Subnetz übergeben:
+
+```bash
+CROSSCHAPP_TEST_SUBNET=10.234.34.0/28 ./tests/check-all.sh
+```
+
 Live-BNI-Prüfungen sind strikt getrennt und werden niemals von der normalen Suite ausgeführt:
 
 ```bash
